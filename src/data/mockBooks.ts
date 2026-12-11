@@ -4,8 +4,9 @@
  */
 
 import { RejectedCandidateLog, VerifiedBook } from '../types/book';
+import { EXTENDED_VERIFIED_BOOKS } from './extendedCatalogBooks';
 
-export const MOCK_VERIFIED_BOOKS: readonly VerifiedBook[] = [
+const BASE_VERIFIED_BOOKS: readonly VerifiedBook[] = [
   // === MACHINE LEARNING & AI ===
   {
     id: 'ol-W17083612W',
@@ -583,6 +584,11 @@ export const MOCK_VERIFIED_BOOKS: readonly VerifiedBook[] = [
     diversityBonus: 0.85,
   },
 ] as const;
+
+export const MOCK_VERIFIED_BOOKS: readonly VerifiedBook[] = [
+  ...BASE_VERIFIED_BOOKS,
+  ...EXTENDED_VERIFIED_BOOKS,
+];
 
 export const MOCK_REJECTED_CANDIDATES: readonly RejectedCandidateLog[] = [
   {

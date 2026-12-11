@@ -45,6 +45,14 @@ import { safeGetStorage, safeSetStorage } from '@/src/lib/storage';
 import { STORAGE_KEYS, SUGGESTED_TOPICS } from '@/src/config/constants';
 import { OnboardingBanner } from '@/src/components/OnboardingBanner';
 import { SiteFooter } from '@/src/components/SiteFooter';
+import { CatalogGenreExplorer } from '@/src/components/CatalogGenreExplorer';
+import { BookAdvisorChatbot } from '@/src/components/BookAdvisorChatbot';
+import {
+  getFirebaseAuth,
+  signInWithGoogle,
+  signOutUser,
+} from '@/src/lib/firebase';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   MOCK_REJECTED_CANDIDATES,
   MOCK_VERIFIED_BOOKS,
@@ -264,6 +272,14 @@ export function HomeWorkspace({
     useState<DismissUndoBannerState | null>(null);
   const [isOffline, setIsOffline] = useState<boolean>(false);
   const [isColdStartSlow, setIsColdStartSlow] = useState<boolean>(false);
+  const [catalogBooks, setCatalogBooks] = useState<readonly VerifiedBook[]>(
+    MOCK_VERIFIED_BOOKS,
+  );
+  const [isAdvisorOpen, setIsAdvisorOpen] = useState<boolean>(false);
+  const [queuedAdvisorPrompt, setQueuedAdvisorPrompt] = useState<string | null>(
+    null,
+  );
+  const [authUser, setAuthUser] = useState<User | null>(null);
 
   const sessionDismissedIdsRef = useRef<Set<string>>(new Set());
   const sessionDismissedBooksRef = useRef<VerifiedBook[]>([]);
@@ -460,6 +476,21 @@ export function HomeWorkspace({
       if (initialServerSession && initialServerSession.books.length > 0) {
         mergeIntoClientVerifiedPool(initialServerSession.books);
       }
+      // Hydrate full verified catalog from PostgreSQL (/api/catalog)
+      try {
+        const catRes = await fetch('/api/catalog', {
+          signal: controller.signal,
+        });
+        if (catRes.ok) {
+          const catData = await catRes.json();
+          if (Array.isArray(catData.books) && catData.books.length > 0) {
+            setCatalogBooks(catData.books);
+            mergeIntoClientVerifiedPool(catData.books);
+          }
+        }
+      } catch {
+        // Verified catalog fallback already hydrated
+      }
     }, 0);
     return () => {
       controller.abort();
@@ -467,6 +498,65 @@ export function HomeWorkspace({
       abortControllerRef.current?.abort();
     };
   }, [mergeIntoClientVerifiedPool]);
+
+  // Optional Google Sign-In state & PostgreSQL shelf hydration
+  useEffect(() => {
+    let unsubscribe: (() => void) | undefined;
+    try {
+      const auth = getFirebaseAuth();
+      unsubscribe = onAuthStateChanged(auth, async (user) => {
+        setAuthUser(user);
+        if (user) {
+          try {
+            const token = await user.getIdToken();
+            const res = await fetch('/api/shelf', {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (res.ok) {
+              const data = await res.json();
+              if (Array.isArray(data.items) && data.items.length > 0) {
+                setSavedShelf((prev) => {
+                  const merged = dedupeShelfItems([...data.items, ...prev]);
+                  safeSetStorage(STORAGE_KEYS.savedShelf, merged);
+                  return merged;
+                });
+              }
+            }
+          } catch {
+            // Keep local shelf safely
+          }
+        }
+      });
+    } catch {
+      // Auth not available in headless/offline mode
+    }
+    return () => unsubscribe?.();
+  }, []);
+
+  const getAuthToken = useCallback(async () => {
+    if (!authUser) return null;
+    try {
+      return await authUser.getIdToken();
+    } catch {
+      return null;
+    }
+  }, [authUser]);
+
+  const handleGoogleSignIn = useCallback(async () => {
+    try {
+      await signInWithGoogle();
+    } catch {
+      // User dismissed popup or sign-in unavailable
+    }
+  }, []);
+
+  const handleGoogleSignOut = useCallback(async () => {
+    try {
+      await signOutUser();
+    } catch {
+      // Ignore sign-out errors
+    }
+  }, []);
 
   const handleCancelStream = () => {
     abortControllerRef.current?.abort();
@@ -743,13 +833,32 @@ export function HomeWorkspace({
     }
   };
 
-  // === PHASE 4: MY SHELF HANDLERS (NO DUPLICATES + REORDERING) ===
+  // === PHASE 4: MY SHELF HANDLERS (NO DUPLICATES + REORDERING + CLOUD SYNC) ===
   const handleToggleSaveBook = (book: VerifiedBook) => {
+    const alreadySaved = savedShelf.some((item) => item.book.id === book.id);
     setSavedShelf((prev) => {
       const next = toggleShelfBookImmutable(prev, book);
       safeSetStorage(STORAGE_KEYS.savedShelf, next);
       return next;
     });
+    if (authUser) {
+      void (async () => {
+        const token = await getAuthToken();
+        if (!token) return;
+        await fetch('/api/shelf', {
+          method: alreadySaved ? 'DELETE' : 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(
+            alreadySaved
+              ? { bookId: book.id }
+              : { bookId: book.id, status: 'to_read' },
+          ),
+        }).catch(() => {});
+      })();
+    }
   };
 
   const handleReorderShelfBook = (
@@ -851,6 +960,10 @@ export function HomeWorkspace({
         onTogglePipelineMode={handleTogglePipelineMode}
         onLoadSampleData={handleLoadSampleData}
         isLoading={status === 'loading'}
+        onOpenBookAdvisor={() => setIsAdvisorOpen(true)}
+        userDisplayName={authUser?.displayName || authUser?.email || null}
+        onSignIn={() => void handleGoogleSignIn()}
+        onSignOut={() => void handleGoogleSignOut()}
       >
         {/* Screen-Reader Live Region for Streaming, Refinement, and Filter Updates (WCAG 4.1.3) */}
         <div aria-live="polite" aria-atomic="true" className="sr-only">
@@ -1331,6 +1444,18 @@ export function HomeWorkspace({
                     </div>
                   </section>
                 )}
+
+              {/* CURATED 40-BOOK MULTI-GENRE VERIFIED LIBRARY EXPLORER */}
+              <CatalogGenreExplorer
+                books={catalogBooks}
+                savedBookIds={savedBookIds}
+                onInspectBook={(b) => setSelectedBookForTrust(b)}
+                onToggleSaveBook={handleToggleSaveBook}
+                onOpenAdvisorWithPrompt={(promptText) => {
+                  setQueuedAdvisorPrompt(promptText);
+                  setIsAdvisorOpen(true);
+                }}
+              />
             </div>
 
             {/* RIGHT SECONDARY SPLIT PANEL (5 Cols on XL — Warm Cream #EFECE3 from E-Book Dashboard Reference) */}
@@ -1498,6 +1623,19 @@ export function HomeWorkspace({
         <TrustDrawer
           book={selectedBookForTrust}
           onClose={() => setSelectedBookForTrust(null)}
+        />
+
+        {/* Gemini LLM Book Advisor Chatbot with Direct Verified Book Links */}
+        <BookAdvisorChatbot
+          isOpen={isAdvisorOpen}
+          onOpenChange={setIsAdvisorOpen}
+          catalogBooks={catalogBooks}
+          savedBookIds={savedBookIds}
+          onInspectBook={(b) => setSelectedBookForTrust(b)}
+          onToggleSaveBook={handleToggleSaveBook}
+          getAuthToken={getAuthToken}
+          queuedPrompt={queuedAdvisorPrompt}
+          onConsumeQueuedPrompt={() => setQueuedAdvisorPrompt(null)}
         />
       </DashboardShell>
     </ErrorBoundary>

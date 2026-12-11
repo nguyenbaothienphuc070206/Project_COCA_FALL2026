@@ -40,8 +40,9 @@ test('Phase 8.1: All 7 public content page slugs exist in both English and Vietn
         `Page ${slug} must use a mailto: contact link`,
       );
       assert.ok(
-        page.contactPlaceholderLabel.includes('[FILL IN:'),
-        `Page ${slug} contact label must mark placeholder with [FILL IN: ...]`,
+        page.contactPlaceholderLabel.includes('@') &&
+          !page.contactPlaceholderLabel.includes('[FILL IN:'),
+        `Page ${slug} contact label must display a clean email address without [FILL IN:]`,
       );
     }
   }

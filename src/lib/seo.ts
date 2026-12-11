@@ -402,7 +402,7 @@ export function buildJsonLdForRoute(options: {
       legalName: '[FILL IN: Data Controller / Operator Full Legal Name]',
       url: siteUrl,
       logo: `${siteUrl}/icon.svg`,
-      email: '[FILL IN: contact@yourdomain.edu]',
+      email: 'contact@yourdomain.edu',
       description: seo.description,
     };
 
@@ -425,7 +425,7 @@ export function buildJsonLdForRoute(options: {
         '@type': 'Organization',
         name: 'ShelfPath',
         legalName: '[FILL IN: Data Controller / Operator Full Legal Name]',
-        email: '[FILL IN: contact@yourdomain.edu]',
+        email: 'contact@yourdomain.edu',
       },
     };
 

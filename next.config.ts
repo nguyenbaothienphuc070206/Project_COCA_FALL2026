@@ -38,6 +38,30 @@ export default function getNextConfig(phase: string): NextConfig {
     ],
   },
   output: 'standalone',
+  serverExternalPackages: ['pg', 'firebase-admin'],
+  experimental: {
+    webpackBuildWorker: true,
+    parallelServerCompiles: true,
+    parallelServerBuildTraces: true,
+  },
+  outputFileTracingExcludes: {
+    '*': [
+      '.next/cache/**',
+      '**/.next/cache/**',
+      '.playwright-cli/**',
+      'test-results/**',
+      'e2e/**',
+      'docs/**',
+      'public/assets/**',
+      'node_modules/firebase-tools/**',
+      'node_modules/@playwright/**',
+      'node_modules/vitest/**',
+      'node_modules/typescript/**',
+      'node_modules/eslint/**',
+      'node_modules/@swc/**',
+      'node_modules/@esbuild/**',
+    ],
+  },
   transpilePackages: ['motion'],
   async headers() {
     return [

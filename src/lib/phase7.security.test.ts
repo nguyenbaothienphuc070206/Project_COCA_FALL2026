@@ -26,10 +26,10 @@ import {
   redactSecretsInLog,
   sanitizeExternalSourceUrl,
   sanitizePlainTextOutput,
-  scanClientBundleForSecrets,
   verifyEvalAdminAccess,
   wrapUntrustedDataForPrompt,
 } from '@/server/security/securityControls';
+import { scanClientBundleForSecrets } from '@/server/security/bundleScanner';
 import { ApiErrorEnvelopeSchema } from './schemas/apiContract';
 import { sanitizeRefinementInput } from './refinementAndDismiss';
 import {

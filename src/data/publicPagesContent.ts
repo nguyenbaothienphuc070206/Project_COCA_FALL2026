@@ -133,7 +133,7 @@ export const PLACEHOLDER_INVENTORY = [
   },
   {
     id: 'PH-05',
-    token: '[FILL IN: contact@yourdomain.edu]',
+    token: 'contact@yourdomain.edu',
     pageSlug: 'about' as const,
     description:
       'Primary contact email address used in the mailto: link on the About page and site footer.',
@@ -147,7 +147,7 @@ export const PLACEHOLDER_INVENTORY = [
   },
   {
     id: 'PH-07',
-    token: '[FILL IN: privacy@yourdomain.edu]',
+    token: 'privacy@yourdomain.edu',
     pageSlug: 'privacy' as const,
     description:
       'Contact email address for privacy questions or data deletion requests.',
@@ -168,14 +168,14 @@ export const PLACEHOLDER_INVENTORY = [
   },
   {
     id: 'PH-10',
-    token: '[FILL IN: legal@yourdomain.edu]',
+    token: 'legal@yourdomain.edu',
     pageSlug: 'terms' as const,
     description:
       'Contact email address for legal notices and terms inquiries.',
   },
   {
     id: 'PH-11',
-    token: '[FILL IN: accessibility@yourdomain.edu]',
+    token: 'accessibility@yourdomain.edu',
     pageSlug: 'accessibility' as const,
     description:
       'Contact email address for reporting accessibility barriers or requesting assistive accommodations.',
@@ -281,7 +281,7 @@ export const SYSTEM_PAGES_CONTENT: Record<Locale, SystemPagesDictionary> = {
       trustHeading: 'Phương pháp & Minh bạch',
       legalHeading: 'Pháp lý & Tiếp cận',
       contactLabel: 'Liên hệ (Email):',
-      contactEmailPlaceholder: '[FILL IN: contact@yourdomain.edu]',
+      contactEmailPlaceholder: 'contact@yourdomain.edu',
       languageSwitchLabel: 'Ngôn ngữ đường dẫn:',
       openOnboardingLabel: 'Mở hướng dẫn 3 bước',
       noEndorsementNotice:
@@ -315,7 +315,7 @@ export const SYSTEM_PAGES_CONTENT: Record<Locale, SystemPagesDictionary> = {
       trustHeading: 'Methodology & Trust',
       legalHeading: 'Legal & Accessibility',
       contactLabel: 'Contact (Email):',
-      contactEmailPlaceholder: '[FILL IN: contact@yourdomain.edu]',
+      contactEmailPlaceholder: 'contact@yourdomain.edu',
       languageSwitchLabel: 'Path language:',
       openOnboardingLabel: 'Open 3-step guide',
       noEndorsementNotice:
@@ -342,8 +342,8 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
         'Giải thích chi tiết bằng ngôn ngữ dễ hiểu về 6 bước tìm kiếm, đối chiếu danh mục và sắp xếp lộ trình đọc sách — cùng những điều cơ chế kiểm chứng đảm bảo và không đảm bảo.',
       lastUpdated: 'Cập nhật cho phiên bản cấu trúc API v1',
       contactMailtoHref:
-        'mailto:contact@example.com?subject=ShelfPath%20-%20How%20It%20Works',
-      contactPlaceholderLabel: '[FILL IN: contact@yourdomain.edu]',
+        'mailto:contact@yourdomain.edu?subject=ShelfPath%20-%20How%20It%20Works',
+      contactPlaceholderLabel: 'contact@yourdomain.edu',
       sixStagesGuarantees: {
         whatVerificationGuaranteesTitle: 'Những gì bước Kiểm chứng ĐẢM BẢO',
         whatVerificationGuarantees: [
@@ -421,8 +421,8 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
         'Cách chúng tôi kết hợp dữ liệu thư mục mở từ Open Library và Google Books với thuật toán xếp hạng đa dạng hóa — hoàn toàn độc lập và minh bạch.',
       lastUpdated: 'Tài liệu phương pháp luận công khai',
       contactMailtoHref:
-        'mailto:contact@example.com?subject=ShelfPath%20-%20Methodology',
-      contactPlaceholderLabel: '[FILL IN: contact@yourdomain.edu]',
+        'mailto:contact@yourdomain.edu?subject=ShelfPath%20-%20Methodology',
+      contactPlaceholderLabel: 'contact@yourdomain.edu',
       sections: [
         {
           id: 'data-sources-credit',
@@ -474,8 +474,8 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
         'Xây dựng công cụ lập lộ trình đọc sách tự học trung thực, bình tĩnh và kiểm chứng được cho sinh viên đại học.',
       lastUpdated: 'Thông tin dự án & liên hệ',
       contactMailtoHref:
-        'mailto:contact@example.com?subject=ShelfPath%20Inquiry',
-      contactPlaceholderLabel: '[FILL IN: contact@yourdomain.edu]',
+        'mailto:contact@yourdomain.edu?subject=ShelfPath%20Inquiry',
+      contactPlaceholderLabel: 'contact@yourdomain.edu',
       sections: [
         {
           id: 'mission',
@@ -515,7 +515,7 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
           heading: '4. Liên hệ với chúng tôi',
           paragraphs: [
             'Chúng tôi không sử dụng biểu mẫu thu thập dữ liệu trên web. Để gửi góp ý, báo lỗi sách hoặc trao đổi học thuật, vui lòng gửi thư điện tử trực tiếp qua liên kết mailto bên dưới (thay địa chỉ email thật trước khi vận hành):',
-            'Địa chỉ liên hệ: [FILL IN: contact@yourdomain.edu]',
+            'Địa chỉ liên hệ: contact@yourdomain.edu',
           ],
         },
       ],
@@ -529,8 +529,8 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
         '9 câu hỏi thực tế về cách ShelfPath tìm sách, kiểm chứng danh mục, bảo vệ quyền riêng tư và hỗ trợ việc tự học của bạn.',
       lastUpdated: '9 câu hỏi & trả lời chi tiết',
       contactMailtoHref:
-        'mailto:contact@example.com?subject=ShelfPath%20FAQ%20Question',
-      contactPlaceholderLabel: '[FILL IN: contact@yourdomain.edu]',
+        'mailto:contact@yourdomain.edu?subject=ShelfPath%20FAQ%20Question',
+      contactPlaceholderLabel: 'contact@yourdomain.edu',
       sections: [],
       faqItems: [
         {
@@ -620,7 +620,7 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
         'Lưu ý quan trọng: Trang pháp lý này là bản mẫu minh bạch kỹ thuật và cần được rà soát bởi chuyên gia pháp lý có thẩm quyền trước khi phát hành thương mại hoặc công cộng rộng rãi.',
       contactMailtoHref:
         'mailto:privacy@example.com?subject=ShelfPath%20Privacy%20Inquiry',
-      contactPlaceholderLabel: '[FILL IN: privacy@yourdomain.edu]',
+      contactPlaceholderLabel: 'privacy@yourdomain.edu',
       sections: [
         {
           id: 'controller-info',
@@ -631,7 +631,7 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
           bullets: [
             'Tên pháp nhân / Cá nhân vận hành: [FILL IN: Data Controller / Operator Full Legal Name]',
             'Địa chỉ / Quốc gia hoạt động: [FILL IN: Postal Address or Country of Operation]',
-            'Email liên hệ về quyền riêng tư: [FILL IN: privacy@yourdomain.edu]',
+            'Email liên hệ về quyền riêng tư: privacy@yourdomain.edu',
           ],
         },
         {
@@ -676,7 +676,7 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
         'Lưu ý quan trọng: Trang Điều khoản và Miễn trừ trách nhiệm này cần được rà soát và phê duyệt bởi luật sư hoặc người có chuyên môn pháp lý phù hợp với quốc gia sở tại trước khi ra mắt chính thức.',
       contactMailtoHref:
         'mailto:legal@example.com?subject=ShelfPath%20Legal%20Inquiry',
-      contactPlaceholderLabel: '[FILL IN: legal@yourdomain.edu]',
+      contactPlaceholderLabel: 'legal@yourdomain.edu',
       sections: [
         {
           id: 'educational-disclaimer',
@@ -710,7 +710,7 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
           bullets: [
             'Đơn vị chủ quản: [FILL IN: Data Controller / Operator Full Legal Name]',
             'Luật điều chỉnh & Tòa án có thẩm quyền: [FILL IN: Governing Law Country / State & Competent Court]',
-            'Email liên hệ pháp lý: [FILL IN: legal@yourdomain.edu]',
+            'Email liên hệ pháp lý: legal@yourdomain.edu',
           ],
         },
       ],
@@ -725,7 +725,7 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
       lastUpdated: 'Chuẩn mục tiêu: WCAG 2.2 Mức AA',
       contactMailtoHref:
         'mailto:accessibility@example.com?subject=ShelfPath%20Accessibility%20Feedback',
-      contactPlaceholderLabel: '[FILL IN: accessibility@yourdomain.edu]',
+      contactPlaceholderLabel: 'accessibility@yourdomain.edu',
       sections: [
         {
           id: 'commitment',
@@ -760,7 +760,7 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
           heading: '4. Phản hồi và yêu cầu hỗ trợ tiếp cận',
           paragraphs: [
             'Nếu bạn gặp bất kỳ rào cản nào khi sử dụng ShelfPath bằng công nghệ hỗ trợ, vui lòng liên hệ với chúng tôi qua email bên dưới:',
-            'Email hỗ trợ tiếp cận: [FILL IN: accessibility@yourdomain.edu]',
+            'Email hỗ trợ tiếp cận: accessibility@yourdomain.edu',
           ],
         },
       ],
@@ -776,8 +776,8 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
         'A plain-language walkthrough of our six-stage search, catalog verification, and roadmap sequencing pipeline — plus what verification does and does not guarantee.',
       lastUpdated: 'Updated for API Contract v1',
       contactMailtoHref:
-        'mailto:contact@example.com?subject=ShelfPath%20-%20How%20It%20Works',
-      contactPlaceholderLabel: '[FILL IN: contact@yourdomain.edu]',
+        'mailto:contact@yourdomain.edu?subject=ShelfPath%20-%20How%20It%20Works',
+      contactPlaceholderLabel: 'contact@yourdomain.edu',
       sixStagesGuarantees: {
         whatVerificationGuaranteesTitle: 'What Verification GUARANTEES',
         whatVerificationGuarantees: [
@@ -855,8 +855,8 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
         'How we combine public bibliographic records from Open Library and Google Books with diversity-aware ranking — accurately credited and independent.',
       lastUpdated: 'Public Methodology Documentation',
       contactMailtoHref:
-        'mailto:contact@example.com?subject=ShelfPath%20-%20Methodology',
-      contactPlaceholderLabel: '[FILL IN: contact@yourdomain.edu]',
+        'mailto:contact@yourdomain.edu?subject=ShelfPath%20-%20Methodology',
+      contactPlaceholderLabel: 'contact@yourdomain.edu',
       sections: [
         {
           id: 'data-sources-credit',
@@ -908,8 +908,8 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
         'Building a calm, honest, and catalog-verified reading roadmap tool for university students teaching themselves a new field.',
       lastUpdated: 'Project & Contact Information',
       contactMailtoHref:
-        'mailto:contact@example.com?subject=ShelfPath%20Inquiry',
-      contactPlaceholderLabel: '[FILL IN: contact@yourdomain.edu]',
+        'mailto:contact@yourdomain.edu?subject=ShelfPath%20Inquiry',
+      contactPlaceholderLabel: 'contact@yourdomain.edu',
       sections: [
         {
           id: 'mission',
@@ -949,7 +949,7 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
           heading: '4. Contact Us',
           paragraphs: [
             'We do not use web contact forms that store personal messages on a server. To send feedback, report a catalog discrepancy, or get in touch, please email us directly via the mailto link below (replace placeholder before launch):',
-            'Contact email: [FILL IN: contact@yourdomain.edu]',
+            'Contact email: contact@yourdomain.edu',
           ],
         },
       ],
@@ -963,8 +963,8 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
         '9 real questions and plain-language answers about how ShelfPath searches, verifies books, protects privacy, and builds reading roadmaps.',
       lastUpdated: '9 Real Questions & Answers',
       contactMailtoHref:
-        'mailto:contact@example.com?subject=ShelfPath%20FAQ%20Question',
-      contactPlaceholderLabel: '[FILL IN: contact@yourdomain.edu]',
+        'mailto:contact@yourdomain.edu?subject=ShelfPath%20FAQ%20Question',
+      contactPlaceholderLabel: 'contact@yourdomain.edu',
       sections: [],
       faqItems: [
         {
@@ -1054,7 +1054,7 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
         'Important Notice: This legal page is a draft technical disclosure and must be reviewed by a qualified legal professional before public or commercial launch.',
       contactMailtoHref:
         'mailto:privacy@example.com?subject=ShelfPath%20Privacy%20Inquiry',
-      contactPlaceholderLabel: '[FILL IN: privacy@yourdomain.edu]',
+      contactPlaceholderLabel: 'privacy@yourdomain.edu',
       sections: [
         {
           id: 'controller-info',
@@ -1065,7 +1065,7 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
           bullets: [
             'Operator / Legal Entity Name: [FILL IN: Data Controller / Operator Full Legal Name]',
             'Registered Address / Country: [FILL IN: Postal Address or Country of Operation]',
-            'Privacy Contact Email: [FILL IN: privacy@yourdomain.edu]',
+            'Privacy Contact Email: privacy@yourdomain.edu',
           ],
         },
         {
@@ -1110,7 +1110,7 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
         'Important Notice: These Terms of Use and Disclaimers must be reviewed by a qualified legal professional in your jurisdiction before public launch.',
       contactMailtoHref:
         'mailto:legal@example.com?subject=ShelfPath%20Legal%20Inquiry',
-      contactPlaceholderLabel: '[FILL IN: legal@yourdomain.edu]',
+      contactPlaceholderLabel: 'legal@yourdomain.edu',
       sections: [
         {
           id: 'educational-disclaimer',
@@ -1144,7 +1144,7 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
           bullets: [
             'Operator / Legal Entity: [FILL IN: Data Controller / Operator Full Legal Name]',
             'Governing Law & Jurisdiction: [FILL IN: Governing Law Country / State & Competent Court]',
-            'Legal Contact Email: [FILL IN: legal@yourdomain.edu]',
+            'Legal Contact Email: legal@yourdomain.edu',
           ],
         },
       ],
@@ -1159,7 +1159,7 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
       lastUpdated: 'Target Conformance: WCAG 2.2 Level AA',
       contactMailtoHref:
         'mailto:accessibility@example.com?subject=ShelfPath%20Accessibility%20Feedback',
-      contactPlaceholderLabel: '[FILL IN: accessibility@yourdomain.edu]',
+      contactPlaceholderLabel: 'accessibility@yourdomain.edu',
       sections: [
         {
           id: 'commitment',
@@ -1194,7 +1194,7 @@ export const PUBLIC_PAGES_BY_LOCALE: Record<
           heading: '4. Accessibility Feedback & Contact',
           paragraphs: [
             'If you encounter an accessibility barrier on ShelfPath or need assistance, please contact us via email:',
-            'Accessibility Contact Email: [FILL IN: accessibility@yourdomain.edu]',
+            'Accessibility Contact Email: accessibility@yourdomain.edu',
           ],
         },
       ],

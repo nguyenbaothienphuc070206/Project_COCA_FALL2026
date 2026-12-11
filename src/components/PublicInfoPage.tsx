@@ -40,6 +40,7 @@ import {
   SYSTEM_PAGES_CONTENT,
 } from '../data/publicPagesContent';
 import { SiteFooter } from './SiteFooter';
+import { SeniorArchitectureDiagram } from './SeniorArchitectureDiagram';
 
 interface PublicInfoPageProps {
   slug: PublicPageSlug;
@@ -362,6 +363,9 @@ export function PublicInfoPage({ slug, initialLocale }: PublicInfoPageProps) {
                   </div>
                 </div>
               )}
+
+            {/* 3B. COLOR-CODED SENIOR ARCHITECTURE DIAGRAM (On How It Works page) */}
+            {slug === 'how-it-works' && <SeniorArchitectureDiagram />}
 
             {/* 4. WHAT VERIFICATION GUARANTEES VS. DOES NOT GUARANTEE (On How It Works page) */}
             {pageData.sixStagesGuarantees && (

@@ -63,7 +63,7 @@ export function SiteFooter({
               {sys.footer.contactLabel}
             </span>
             <a
-              href="mailto:contact@example.com?subject=ShelfPath%20Inquiry"
+              href="mailto:contact@yourdomain.edu?subject=ShelfPath%20Inquiry"
               className="underline decoration-[#C8433C]/60 hover:text-[#C8433C] dark:hover:text-[#DF5A53] font-mono text-[11px] transition-colors"
             >
               {sys.footer.contactEmailPlaceholder}

@@ -80,20 +80,20 @@ export default function RootLayout({
               <p>
                 <strong>Tiếng Việt:</strong> ShelfPath cần JavaScript để kết nối trực tiếp với luồng kiểm chứng sách theo thời gian thực (Open Library &amp; Google Books) và hiển thị lộ trình đọc tương tác. Vui lòng bật JavaScript trong trình duyệt để sử dụng đầy đủ tính năng. Liên hệ hỗ trợ:{' '}
                 <a
-                  href="mailto:contact@example.com?subject=ShelfPath%20NoJS%20Support"
+                  href="mailto:contact@yourdomain.edu?subject=ShelfPath%20NoJS%20Support"
                   className="underline font-mono"
                 >
-                  [FILL IN: contact@yourdomain.edu]
+                  contact@yourdomain.edu
                 </a>
                 .
               </p>
               <p>
                 <strong>English:</strong> ShelfPath requires JavaScript to stream live bibliographic verification from Open Library and Google Books and to render interactive reading roadmaps. Please enable JavaScript in your browser settings. Contact:{' '}
                 <a
-                  href="mailto:contact@example.com?subject=ShelfPath%20NoJS%20Support"
+                  href="mailto:contact@yourdomain.edu?subject=ShelfPath%20NoJS%20Support"
                   className="underline font-mono"
                 >
-                  [FILL IN: contact@yourdomain.edu]
+                  contact@yourdomain.edu
                 </a>
                 .
               </p>

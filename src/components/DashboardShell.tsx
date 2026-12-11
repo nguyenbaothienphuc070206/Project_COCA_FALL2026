@@ -15,6 +15,9 @@ import {
   Compass,
   Globe,
   Layers,
+  LogIn,
+  LogOut,
+  MessageSquare,
   Moon,
   Radio,
   Route,
@@ -37,6 +40,10 @@ interface DashboardShellProps {
   onTogglePipelineMode: () => void;
   onLoadSampleData: () => void;
   isLoading: boolean;
+  onOpenBookAdvisor?: () => void;
+  userDisplayName?: string | null;
+  onSignIn?: () => void;
+  onSignOut?: () => void;
   children: React.ReactNode;
 }
 
@@ -51,6 +58,10 @@ export function DashboardShell({
   onTogglePipelineMode,
   onLoadSampleData,
   isLoading,
+  onOpenBookAdvisor,
+  userDisplayName,
+  onSignIn,
+  onSignOut,
   children,
 }: DashboardShellProps) {
   const { locale, setLocale, t, isDark, toggleTheme } = useTranslation();
@@ -160,11 +171,58 @@ export function DashboardShell({
                   </button>
                 );
               })}
+
+              {onOpenBookAdvisor && (
+                <button
+                  type="button"
+                  onClick={onOpenBookAdvisor}
+                  title={locale === 'vi' ? 'Trợ lý AI Gợi ý Sách' : 'AI Book Advisor'}
+                  className="min-h-[48px] w-full rounded-full flex items-center justify-center lg:justify-start gap-3.5 px-1.5 lg:px-2.5 py-1.5 text-sm font-semibold text-[#C8433C] dark:text-[#DF5A53] hover:bg-[#EFECE3] dark:hover:bg-[#171B26] transition-all cursor-pointer"
+                >
+                  <span className="w-11 h-11 rounded-full border border-[#C8433C]/40 bg-[#F9E2DF]/70 dark:bg-[#2D1819] flex items-center justify-center shrink-0">
+                    <MessageSquare className="w-5 h-5" aria-hidden="true" />
+                  </span>
+                  <span className="hidden lg:inline truncate">
+                    {locale === 'vi' ? 'Trợ lý AI Sách' : 'AI Advisor'}
+                  </span>
+                </button>
+              )}
             </nav>
           </div>
 
-          {/* Bottom Sidebar Controls: Language & Theme Switches */}
+          {/* Bottom Sidebar Controls: Account Sync, Language & Theme Switches */}
           <div className="pt-6 border-t border-[#E2DDD0] dark:border-[#282E3E] space-y-2">
+            {onSignIn && onSignOut && (
+              <button
+                type="button"
+                onClick={userDisplayName ? onSignOut : onSignIn}
+                title={
+                  userDisplayName
+                    ? locale === 'vi'
+                      ? `Đăng xuất (${userDisplayName})`
+                      : `Sign out (${userDisplayName})`
+                    : locale === 'vi'
+                      ? 'Đăng nhập để đồng bộ kệ sách'
+                      : 'Sign in to sync shelf'
+                }
+                className="min-h-[44px] w-full rounded-full flex items-center justify-center lg:justify-start gap-3 px-2 py-1.5 text-xs font-semibold text-[#524F49] dark:text-[#B8B2A6] hover:bg-[#EFECE3] dark:hover:bg-[#171B26] transition-colors cursor-pointer"
+              >
+                <span className="w-9 h-9 rounded-full border border-[#E2DDD0] dark:border-[#282E3E] bg-[#FDFCF9] dark:bg-[#1E2330] flex items-center justify-center shrink-0">
+                  {userDisplayName ? (
+                    <LogOut className="w-4 h-4 text-[#C8433C]" aria-hidden="true" />
+                  ) : (
+                    <LogIn className="w-4 h-4 text-[#1A1D24] dark:text-[#F5F2EB]" aria-hidden="true" />
+                  )}
+                </span>
+                <span className="hidden lg:inline truncate">
+                  {userDisplayName
+                    ? userDisplayName
+                    : locale === 'vi'
+                      ? 'Đăng nhập Google'
+                      : 'Sign in'}
+                </span>
+              </button>
+            )}
             <button
               type="button"
               onClick={toggleLocale}
