@@ -4,8 +4,8 @@
  */
 
 export const AI_CONFIG = {
-  defaultModel: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
-  embeddingModel: process.env.GEMINI_EMBEDDING_MODEL || 'gemini-embedding-2-preview',
+  defaultModel: process.env.GEMINI_MODEL || 'gemini-4-hydrogen',
+  embeddingModel: process.env.GEMINI_EMBEDDING_MODEL || 'gemini-embedding-2',
   maxRetries: 2,
   timeoutMs: 25000,
   maxCandidatesPerRequest: 20,

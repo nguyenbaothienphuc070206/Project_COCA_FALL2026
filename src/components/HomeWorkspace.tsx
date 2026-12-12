@@ -47,6 +47,7 @@ import { OnboardingBanner } from '@/src/components/OnboardingBanner';
 import { SiteFooter } from '@/src/components/SiteFooter';
 import { CatalogGenreExplorer } from '@/src/components/CatalogGenreExplorer';
 import { BookAdvisorChatbot } from '@/src/components/BookAdvisorChatbot';
+import { AIModelStudioView } from '@/src/components/AIModelStudioView';
 import {
   getFirebaseAuth,
   signInWithGoogle,
@@ -465,6 +466,41 @@ export function HomeWorkspace({
     [locale, mergeIntoClientVerifiedPool],
   );
 
+  const refreshCatalogFromServer = useCallback(async () => {
+    try {
+      const catRes = await fetch('/api/catalog', { cache: 'no-store' });
+      if (catRes.ok) {
+        const catData = await catRes.json();
+        if (Array.isArray(catData.books) && catData.books.length > 0) {
+          setCatalogBooks(catData.books);
+          mergeIntoClientVerifiedPool(catData.books);
+        }
+      }
+    } catch {
+      // Keep current verified catalog safely
+    }
+  }, [mergeIntoClientVerifiedPool]);
+
+  const sendAiFeedbackSignal = useCallback(
+    (
+      bookId: string,
+      signalType: 'save' | 'dismiss' | 'inspect',
+      queryText: string,
+    ) => {
+      void fetch('/api/ai-studio/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sessionKey: 'workspace-session',
+          bookId,
+          queryText,
+          signalType,
+        }),
+      }).catch(() => {});
+    },
+    [],
+  );
+
   useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
@@ -769,6 +805,8 @@ export function HomeWorkspace({
       };
     });
 
+    sendAiFeedbackSignal(bookId, 'dismiss', preferences.topic);
+
     setDismissUndoState({
       dismissedBook: targetBook,
       replacementBook: replacementFound,
@@ -836,6 +874,9 @@ export function HomeWorkspace({
   // === PHASE 4: MY SHELF HANDLERS (NO DUPLICATES + REORDERING + CLOUD SYNC) ===
   const handleToggleSaveBook = (book: VerifiedBook) => {
     const alreadySaved = savedShelf.some((item) => item.book.id === book.id);
+    if (!alreadySaved) {
+      sendAiFeedbackSignal(book.id, 'save', preferences.topic);
+    }
     setSavedShelf((prev) => {
       const next = toggleShelfBookImmutable(prev, book);
       safeSetStorage(STORAGE_KEYS.savedShelf, next);
@@ -1609,7 +1650,15 @@ export function HomeWorkspace({
           </div>
         )}
 
-        {/* TAB 4: VISION & ARCHITECTURE */}
+        {/* TAB 4: ENTERPRISE AI STUDIO */}
+        {activeTab === 'ai-studio' && (
+          <AIModelStudioView
+            onCatalogExpanded={() => void refreshCatalogFromServer()}
+            onInspectBook={(b) => setSelectedBookForTrust(b)}
+          />
+        )}
+
+        {/* TAB 5: VISION & ARCHITECTURE */}
         {activeTab === 'vision' && (
           <div className="p-4 sm:p-6 lg:p-8">
             <VisionSection onTrySampleNow={handleLoadSampleData} />

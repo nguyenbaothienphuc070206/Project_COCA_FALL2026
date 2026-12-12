@@ -85,6 +85,15 @@ export function toSuggestedBookLinkCard(
   };
 }
 
+export interface AdvisorRankingWeights {
+  semantic: number;
+  genreMatch: number;
+  diversity: number;
+  levelFit: number;
+  vnEdition: number;
+  catalogTrust: number;
+}
+
 const GENRE_KEYWORDS: Record<string, string[]> = {
   'machine-learning': [
     'ai',
@@ -95,6 +104,9 @@ const GENRE_KEYWORDS: Record<string, string[]> = {
     'hoc may',
     'neural',
     'llm',
+    'rag',
+    'transformer',
+    'pytorch',
     'mlops',
   ],
   'distributed-systems': [
@@ -107,9 +119,43 @@ const GENRE_KEYWORDS: Record<string, string[]> = {
     'clean code',
     'distributed',
     'backend',
+    'microservices',
+    'database',
     'he phan tan',
     'he dieu hanh',
     'thiet ke he thong',
+  ],
+  'cybersecurity-cloud': [
+    'security',
+    'cyber',
+    'cybersecurity',
+    'an ninh mang',
+    'bao mat',
+    'mat ma',
+    'cryptography',
+    'kubernetes',
+    'k8s',
+    'docker',
+    'devops',
+    'sre',
+    'cloud',
+    'dam may',
+    'terraform',
+    'pentesting',
+  ],
+  'leadership-strategy': [
+    'strategy',
+    'chien luoc',
+    'lanh dao',
+    'leadership',
+    'management',
+    'quan tri',
+    'staff engineer',
+    'tech lead',
+    'okr',
+    'startup',
+    'khoi nghiep',
+    'topologies',
   ],
   'data-science': [
     'data',
@@ -121,6 +167,8 @@ const GENRE_KEYWORDS: Record<string, string[]> = {
     'python',
     'visualization',
     'causal',
+    'a/b',
+    'bayesian',
   ],
   philosophy: [
     'triet hoc',
@@ -131,6 +179,7 @@ const GENRE_KEYWORDS: Record<string, string[]> = {
     'ethics',
     'dao duc',
     'critical thinking',
+    'epistemology',
   ],
   'personal-finance': [
     'tai chinh',
@@ -142,6 +191,7 @@ const GENRE_KEYWORDS: Record<string, string[]> = {
     'tien',
     'investing',
     'wealth',
+    'index',
   ],
   'cognitive-psychology': [
     'tam ly',
@@ -154,6 +204,8 @@ const GENRE_KEYWORDS: Record<string, string[]> = {
     'focus',
     'hoc tap',
     'ghi nho',
+    'ultralearning',
+    'zettelkasten',
   ],
   'design-product': [
     'ux',
@@ -164,6 +216,7 @@ const GENRE_KEYWORDS: Record<string, string[]> = {
     'san pham',
     'product',
     'usability',
+    'design system',
   ],
   'science-nature': [
     'khoa hoc',
@@ -176,6 +229,7 @@ const GENRE_KEYWORDS: Record<string, string[]> = {
     'biology',
     'genetics',
     'di truyen',
+    'feynman',
   ],
   'history-society': [
     'lich su',
@@ -185,6 +239,8 @@ const GENRE_KEYWORDS: Record<string, string[]> = {
     'civilization',
     'van minh',
     'nhan loai',
+    'chip war',
+    'ban dan',
   ],
   'math-communication': [
     'toan',
@@ -195,6 +251,7 @@ const GENRE_KEYWORDS: Record<string, string[]> = {
     'nonfiction',
     'hoc thuat',
     'giao tiep',
+    'entropy',
   ],
 };
 
@@ -202,11 +259,21 @@ export function rankBooksForAdvisorQuery(
   query: string,
   catalog: readonly VerifiedBook[],
   limit = 14,
+  trainedWeights?: AdvisorRankingWeights,
 ): VerifiedBook[] {
   const normQuery = normalizeVietnameseSearchText(query);
   if (!normQuery) {
     return catalog.slice(0, limit);
   }
+
+  const w: AdvisorRankingWeights = trainedWeights ?? {
+    semantic: 0.34,
+    genreMatch: 0.24,
+    diversity: 0.12,
+    levelFit: 0.12,
+    vnEdition: 0.08,
+    catalogTrust: 0.10,
+  };
 
   const tokens = normQuery.split(' ').filter((t) => t.length >= 2);
   const wantsBeginner =
@@ -214,8 +281,8 @@ export function rankBooksForAdvisorQuery(
       normQuery,
     );
   const wantsAdvanced =
-    /\b(nang cao|chuyen sau|senior|advanced|deep dive)\b/.test(normQuery);
-  const wantsVietnamese = /\b(tieng viet|ban dich|vietnamese)\b/.test(
+    /\b(nang cao|chuyen sau|senior|staff|advanced|deep dive)\b/.test(normQuery);
+  const wantsVietnamese = /\b(tieng viet|ban dich|vietnamese|vn)\b/.test(
     normQuery,
   );
   const wantsShort = /\b(ngan|mong|short|nhanh|quick)\b/.test(normQuery);
@@ -228,7 +295,6 @@ export function rankBooksForAdvisorQuery(
   );
 
   const scored = catalog.map((book) => {
-    let score = 0;
     const normTitle = normalizeVietnameseSearchText(book.title);
     const normViTitle = normalizeVietnameseSearchText(
       book.vietnameseEdition.vietnameseTitle ?? '',
@@ -240,27 +306,59 @@ export function rankBooksForAdvisorQuery(
     const genreLabel = genreLabelMap.get(book.topicCategory) ?? '';
     const genreHints = GENRE_KEYWORDS[book.topicCategory] ?? [];
 
+    let hintMatches = 0;
     for (const hint of genreHints) {
       if (normQuery.includes(hint)) {
-        score += 9;
+        hintMatches += 1;
       }
     }
+    const genreScore = Math.min(1, hintMatches / 2.2);
 
+    let rawSemantic = 0;
     for (const token of tokens) {
-      if (normTitle.includes(token)) score += 6;
-      if (normViTitle && normViTitle.includes(token)) score += 6;
-      if (normAuthors.includes(token)) score += 5;
-      if (genreLabel.includes(token)) score += 5;
-      if (normBody.includes(token)) score += 2.5;
+      if (normTitle.includes(token)) rawSemantic += 3.0;
+      else if (normViTitle && normViTitle.includes(token)) rawSemantic += 3.0;
+      else if (normAuthors.includes(token)) rawSemantic += 2.2;
+      else if (genreLabel.includes(token)) rawSemantic += 1.8;
+      else if (normBody.includes(token)) rawSemantic += 1.1;
+    }
+    const semanticScore = Math.min(
+      1,
+      rawSemantic / Math.max(3, tokens.length * 2.5),
+    );
+
+    let levelFit = 0.55;
+    if (wantsBeginner) {
+      levelFit = book.level === 'beginner' ? 1.0 : book.level === 'intermediate' ? 0.45 : 0.15;
+    } else if (wantsAdvanced) {
+      levelFit = book.level === 'advanced' ? 1.0 : book.level === 'intermediate' ? 0.65 : 0.2;
+    }
+    if (wantsShort && book.pageCount <= 300) {
+      levelFit = Math.min(1, levelFit + 0.25);
     }
 
-    if (wantsBeginner && book.level === 'beginner') score += 4;
-    if (wantsAdvanced && book.level === 'advanced') score += 4;
-    if (wantsVietnamese && book.vietnameseEdition.available) score += 3;
-    if (wantsShort && book.pageCount <= 300) score += 3;
+    const vnScore = wantsVietnamese
+      ? book.vietnameseEdition.available
+        ? 1.0
+        : 0.1
+      : book.vietnameseEdition.available
+        ? 0.65
+        : 0.35;
 
-    // Slight tie-breaker by catalog relevance score
-    score += book.relevanceScore;
+    const trustScore = Math.min(
+      1,
+      (book.verification.matchedSources === 'both' ? 0.5 : 0.3) +
+        (book.verification.isbn13 ? 0.25 : 0) +
+        book.relevanceScore * 0.25,
+    );
+
+    const score =
+      semanticScore * w.semantic +
+      genreScore * w.genreMatch +
+      book.diversityBonus * w.diversity +
+      levelFit * w.levelFit +
+      vnScore * w.vnEdition +
+      trustScore * w.catalogTrust;
 
     return { book, score };
   });

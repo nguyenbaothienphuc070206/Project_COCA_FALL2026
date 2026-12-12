@@ -5,7 +5,9 @@ import {
   listCatalogBooksFromDb,
   saveChatTurnToDb,
 } from '@/src/db/catalogRepository';
+import { getActiveModelVersionFromDb } from '@/src/db/aiStudioRepository';
 import { MOCK_VERIFIED_BOOKS } from '@/src/data/mockBooks';
+import { AI_CONFIG } from '@/src/config/constants';
 import {
   buildAdvisorCatalogPromptContext,
   rankBooksForAdvisorQuery,
@@ -72,19 +74,27 @@ export async function POST(req: NextRequest) {
 
     const { message, locale, history = [], sessionKey } = parsed.data;
 
-    // 1. Load full 40-book verified catalog from Cloud SQL PostgreSQL (graceful fallback to verified static catalog)
+    // 1. Load verified catalog + active self-trained model checkpoint from Cloud SQL PostgreSQL
     let catalog: readonly VerifiedBook[] = MOCK_VERIFIED_BOOKS;
-    try {
-      const { books: dbBooks } = await listCatalogBooksFromDb();
-      if (dbBooks.length > 0) {
-        catalog = dbBooks;
-      }
-    } catch (dbErr) {
-      console.error('[api/chat] Falling back to static verified catalog:', dbErr);
+    const [catalogResult, activeModel] = await Promise.all([
+      listCatalogBooksFromDb().catch((dbErr) => {
+        console.error('[api/chat] Falling back to static verified catalog:', dbErr);
+        return { books: [...MOCK_VERIFIED_BOOKS], source: 'fallback' as const };
+      }),
+      getActiveModelVersionFromDb().catch(() => null),
+    ]);
+
+    if (catalogResult.books.length > 0) {
+      catalog = catalogResult.books;
     }
 
-    // Rank top 20 relevant verified books for prompt grounding + keep full catalog for strict ID validation
-    const rankedContextBooks = rankBooksForAdvisorQuery(message, catalog, 20);
+    // Rank top 22 relevant verified books using the active trained feature weights
+    const rankedContextBooks = rankBooksForAdvisorQuery(
+      message,
+      catalog,
+      22,
+      activeModel?.weights,
+    );
     const catalogContextBlock =
       buildAdvisorCatalogPromptContext(rankedContextBooks);
 
@@ -97,6 +107,7 @@ export async function POST(req: NextRequest) {
           errorEn:
             'GEMINI_API_KEY is not configured on the server. Please configure it in Secrets to enable live AI chat.',
           code: 'GEMINI_KEY_MISSING',
+          activeModelVersion: activeModel?.versionTag ?? 'v1.0-baseline',
           suggestedBooks: resolveVerifiedBookSuggestions(
             [],
             catalog,
@@ -108,7 +119,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Call Gemini 4 Hydrogen server-side via @google/genai
+    // 2. Call Gemini 4 Hydrogen server-side via @google/genai (zero deprecated temperature param)
     const ai = new GoogleGenAI({
       apiKey,
       httpOptions: {
@@ -128,16 +139,18 @@ export async function POST(req: NextRequest) {
 
     const systemInstruction =
       locale === 'vi'
-        ? `Bạn là Trợ lý Cố vấn Sách Tự Học của ShelfPath.
+        ? activeModel?.optimizedPromptVi ||
+          `Bạn là Trợ lý Cố vấn Sách Tự Học của ShelfPath.
 QUY TẮC BẮT BUỘC (Fail-Closed):
 1. CHỈ ĐƯỢC gợi ý sách nằm trong DANH SÁCH SÁCH ĐÃ KIỂM CHỨNG dưới đây. Tuyệt đối KHÔNG tự bịa tên sách, tác giả hay đường dẫn.
 2. Trả lời bằng tiếng Việt rõ ràng, ngắn gọn, có lộ trình đọc từ dễ đến nâng cao và nêu lý do từng cuốn phù hợp.
-3. Trong trường suggestedBookIds, chọn từ 2 đến 4 mã ID chính xác từ danh sách. Giao diện sẽ tự động hiển thị thẻ sách có đường dẫn trực tiếp tới Open Library, Google Books và chi tiết kiểm chứng.`
-        : `You are ShelfPath's Verified Self-Learning Book Advisor.
+3. Trong trường suggestedBookIds, chọn từ 2 đến 4 mã ID chính xác từ danh sách.`
+        : activeModel?.optimizedPromptEn ||
+          `You are ShelfPath's Verified Self-Learning Book Advisor.
 MANDATORY FAIL-CLOSED RULES:
 1. Recommend ONLY books present in the VERIFIED CATALOG LIST below. Never invent book titles, authors, or URLs.
 2. Respond in clear, concise English with a sensible reading order and brief rationale for each book.
-3. Populate suggestedBookIds with 2 to 4 exact IDs from the provided list. The UI will render verified book cards with direct Open Library, Google Books, and in-app inspection links.`;
+3. Populate suggestedBookIds with 2 to 4 exact IDs from the provided list.`;
 
     const prompt = `=== VERIFIED CATALOG LIST (${rankedContextBooks.length} top matches from ${catalog.length} verified books) ===
 ${catalogContextBlock}
@@ -148,7 +161,9 @@ ${recentHistoryText ? `Recent conversation:\n${recentHistoryText}\n\n` : ''}Read
 ${message}
 </user_query>`;
 
-    const modelsToTry = ['gemini-4-hydrogen', 'gemini-3.5-flash'] as const;
+    const modelsToTry = Array.from(
+      new Set([AI_CONFIG.defaultModel, 'gemini-3.5-flash']),
+    );
     let responseText: string | undefined;
     let lastModelError: unknown;
 
@@ -159,7 +174,6 @@ ${message}
           contents: prompt,
           config: {
             systemInstruction,
-            temperature: 0.35,
             responseMimeType: 'application/json',
             responseSchema: ADVISOR_RESPONSE_SCHEMA,
           },
@@ -258,6 +272,7 @@ ${message}
         suggestedBooks: verifiedSuggestions,
         followUpPrompts,
         catalogSize: catalog.length,
+        activeModelVersion: activeModel?.versionTag ?? 'v1.0-baseline',
       },
       { status: 200 },
     );

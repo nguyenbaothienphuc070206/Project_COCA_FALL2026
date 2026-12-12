@@ -42,6 +42,7 @@ export function CatalogGenreExplorer({
 
   const [activeGenre, setActiveGenre] = useState<string>('all');
   const [activeLevel, setActiveLevel] = useState<'all' | BookLevel>('all');
+  const [sortBy, setSortBy] = useState<'curated' | 'vn_first' | 'newest' | 'shortest'>('curated');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showAllInView, setShowAllInView] = useState<boolean>(false);
 
@@ -55,7 +56,7 @@ export function CatalogGenreExplorer({
 
   const filteredBooks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return books.filter((book) => {
+    const matched = books.filter((book) => {
       if (activeGenre !== 'all' && book.topicCategory !== activeGenre) {
         return false;
       }
@@ -78,11 +79,32 @@ export function CatalogGenreExplorer({
       }
       return true;
     });
-  }, [books, activeGenre, activeLevel, searchQuery]);
+
+    const sorted = [...matched];
+    if (sortBy === 'vn_first') {
+      sorted.sort(
+        (a, b) =>
+          Number(b.vietnameseEdition.available) -
+            Number(a.vietnameseEdition.available) ||
+          b.relevanceScore - a.relevanceScore,
+      );
+    } else if (sortBy === 'newest') {
+      sorted.sort(
+        (a, b) =>
+          (b.verification.firstPublishYear ?? 0) -
+          (a.verification.firstPublishYear ?? 0),
+      );
+    } else if (sortBy === 'shortest') {
+      sorted.sort((a, b) => a.pageCount - b.pageCount);
+    } else {
+      sorted.sort((a, b) => b.relevanceScore - a.relevanceScore);
+    }
+    return sorted;
+  }, [books, activeGenre, activeLevel, sortBy, searchQuery]);
 
   const visibleBooks = showAllInView
     ? filteredBooks
-    : filteredBooks.slice(0, 8);
+    : filteredBooks.slice(0, 12);
 
   const levelLabels: Record<BookLevel, string> = {
     beginner: isVi ? 'Nhập môn' : 'Beginner',
@@ -112,8 +134,8 @@ export function CatalogGenreExplorer({
           </h2>
           <p className="text-xs sm:text-sm text-[#524F49] dark:text-[#B8B2A6]">
             {isVi
-              ? 'Khám phá toàn bộ kho sách thật 100% thuộc 10 lĩnh vực, có ISBN-13 và liên kết trực tiếp tới Open Library & Google Books.'
-              : 'Browse all 100% catalog-verified titles across 10 disciplines, each with ISBN-13 and direct Open Library & Google Books links.'}
+              ? `Khám phá toàn bộ kho sách thật 100% thuộc ${BOOK_GENRES.length} lĩnh vực, có ISBN-13 và liên kết trực tiếp tới Open Library & Google Books.`
+              : `Browse all 100% catalog-verified titles across ${BOOK_GENRES.length} disciplines, each with ISBN-13 and direct Open Library & Google Books links.`}
           </p>
         </div>
 
@@ -174,35 +196,58 @@ export function CatalogGenreExplorer({
           />
         </div>
 
-        <div
-          role="group"
-          aria-label={isVi ? 'Lọc theo trình độ' : 'Filter by level'}
-          className="inline-flex items-center rounded-xl border border-[#E2DDD0] dark:border-[#282E3E] bg-[#FDFCF9] dark:bg-[#1E2330] p-1 gap-1 self-start"
-        >
-          {(
-            [
-              { id: 'all', label: isVi ? 'Mọi cấp' : 'All' },
-              { id: 'beginner', label: isVi ? 'Nhập môn' : 'Beginner' },
-              { id: 'intermediate', label: isVi ? 'Trung cấp' : 'Intermediate' },
-              { id: 'advanced', label: isVi ? 'Nâng cao' : 'Advanced' },
-            ] as const
-          ).map((lvl) => (
-            <button
-              key={lvl.id}
-              type="button"
-              onClick={() => {
-                setActiveLevel(lvl.id);
-                setShowAllInView(false);
-              }}
-              className={`min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                activeLevel === lvl.id
-                  ? 'bg-[#C8433C] dark:bg-[#DF5A53] text-white'
-                  : 'text-[#524F49] dark:text-[#B8B2A6] hover:text-[#1A1D24] dark:hover:text-[#F5F2EB]'
-              }`}
-            >
-              {lvl.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label={isVi ? 'Lọc theo trình độ' : 'Filter by level'}
+            className="inline-flex items-center rounded-xl border border-[#E2DDD0] dark:border-[#282E3E] bg-[#FDFCF9] dark:bg-[#1E2330] p-1 gap-1 self-start"
+          >
+            {(
+              [
+                { id: 'all', label: isVi ? 'Mọi cấp' : 'All' },
+                { id: 'beginner', label: isVi ? 'Nhập môn' : 'Beginner' },
+                { id: 'intermediate', label: isVi ? 'Trung cấp' : 'Intermediate' },
+                { id: 'advanced', label: isVi ? 'Nâng cao' : 'Advanced' },
+              ] as const
+            ).map((lvl) => (
+              <button
+                key={lvl.id}
+                type="button"
+                onClick={() => {
+                  setActiveLevel(lvl.id);
+                  setShowAllInView(false);
+                }}
+                className={`min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  activeLevel === lvl.id
+                    ? 'bg-[#C8433C] dark:bg-[#DF5A53] text-white'
+                    : 'text-[#524F49] dark:text-[#B8B2A6] hover:text-[#1A1D24] dark:hover:text-[#F5F2EB]'
+                }`}
+              >
+                {lvl.label}
+              </button>
+            ))}
+          </div>
+
+          <label className="sr-only" htmlFor="catalog-sort-select">
+            {isVi ? 'Sắp xếp danh mục' : 'Sort catalog'}
+          </label>
+          <select
+            id="catalog-sort-select"
+            value={sortBy}
+            onChange={(e) =>
+              setSortBy(
+                e.target.value as 'curated' | 'vn_first' | 'newest' | 'shortest',
+              )
+            }
+            className="min-h-[42px] px-3 py-1.5 rounded-xl border border-[#E2DDD0] dark:border-[#282E3E] bg-[#FDFCF9] dark:bg-[#1E2330] text-xs font-semibold text-[#1A1D24] dark:text-[#F5F2EB]"
+          >
+            <option value="curated">{isVi ? 'AI đề xuất' : 'AI Curated'}</option>
+            <option value="vn_first">
+              {isVi ? 'Ưu tiên bản Việt' : 'VN Edition First'}
+            </option>
+            <option value="newest">{isVi ? 'Mới xuất bản' : 'Newest'}</option>
+            <option value="shortest">{isVi ? 'Đọc nhanh nhất' : 'Shortest'}</option>
+          </select>
         </div>
       </div>
 
@@ -266,8 +311,7 @@ export function CatalogGenreExplorer({
               <article
                 key={book.id}
                 id={`book-${book.id}`}
-                style={{ borderLeftColor: genreMeta.accentHex }}
-                className="rounded-2xl border border-[#E2DDD0] dark:border-[#282E3E] border-l-4 bg-[#FDFCF9] dark:bg-[#1E2330] p-4 flex flex-col justify-between gap-3 hover:border-[#C8433C]/60 transition-colors"
+                className="rounded-2xl border border-[#E2DDD0] dark:border-[#282E3E] bg-[#FDFCF9] dark:bg-[#1E2330] p-4 flex flex-col justify-between gap-3 hover:border-[#C8433C]/60 transition-colors"
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#6E6A61] dark:text-[#8E887C]">
@@ -386,7 +430,7 @@ export function CatalogGenreExplorer({
       )}
 
       {/* Expand / Collapse Button */}
-      {filteredBooks.length > 8 && (
+      {filteredBooks.length > 12 && (
         <div className="flex justify-center pt-1">
           <button
             type="button"

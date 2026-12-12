@@ -97,12 +97,43 @@ export const chatMessages = pgTable('chat_messages', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
+export const aiModelVersions = pgTable('ai_model_versions', {
+  id: serial('id').primaryKey(),
+  versionTag: text('version_tag').notNull().unique(),
+  baseLlmModel: text('base_llm_model').notNull().default('gemini-4-hydrogen'),
+  embeddingModel: text('embedding_model').notNull().default('gemini-embedding-2'),
+  weightsJson: text('weights_json').notNull(),
+  optimizedPromptVi: text('optimized_prompt_vi').notNull(),
+  optimizedPromptEn: text('optimized_prompt_en').notNull(),
+  ndcgAt5: real('ndcg_at_5').notNull(),
+  mrr: real('mrr').notNull(),
+  precisionAt5: real('precision_at_5').notNull(),
+  diversityScore: real('diversity_score').notNull(),
+  trainingSamples: integer('training_samples').notNull().default(0),
+  epochs: integer('epochs').notNull().default(0),
+  lossHistoryJson: text('loss_history_json').notNull().default('[]'),
+  isActive: boolean('is_active').notNull().default(false),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const aiFeedbackSignals = pgTable('ai_feedback_signals', {
+  id: serial('id').primaryKey(),
+  sessionKey: text('session_key').notNull(),
+  bookId: text('book_id')
+    .references(() => verifiedBooks.id, { onDelete: 'cascade' })
+    .notNull(),
+  queryText: text('query_text').notNull().default(''),
+  signalType: text('signal_type').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
 export const usersRelations = relations(users, ({ many }) => ({
   shelfItems: many(userShelfItems),
 }));
 
 export const verifiedBooksRelations = relations(verifiedBooks, ({ many }) => ({
   shelfItems: many(userShelfItems),
+  feedbackSignals: many(aiFeedbackSignals),
 }));
 
 export const userShelfItemsRelations = relations(userShelfItems, ({ one }) => ({
@@ -115,3 +146,13 @@ export const userShelfItemsRelations = relations(userShelfItems, ({ one }) => ({
     references: [verifiedBooks.id],
   }),
 }));
+
+export const aiFeedbackSignalsRelations = relations(
+  aiFeedbackSignals,
+  ({ one }) => ({
+    book: one(verifiedBooks, {
+      fields: [aiFeedbackSignals.bookId],
+      references: [verifiedBooks.id],
+    }),
+  }),
+);

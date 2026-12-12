@@ -13,6 +13,7 @@ import React from 'react';
 import {
   Bookmark,
   Compass,
+  Cpu,
   Globe,
   Layers,
   LogIn,
@@ -27,7 +28,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '../i18n/useTranslation';
 
-export type ActiveTab = 'discover' | 'roadmap' | 'shelf' | 'vision';
+export type ActiveTab = 'discover' | 'roadmap' | 'shelf' | 'ai-studio' | 'vision';
 
 interface DashboardShellProps {
   activeTab: ActiveTab;
@@ -81,6 +82,11 @@ export function DashboardShell({
       label: t.nav.myShelf,
       icon: Bookmark,
       badgeCount: savedCount,
+    },
+    {
+      id: 'ai-studio',
+      label: locale === 'vi' ? 'AI Studio' : 'AI Studio',
+      icon: Cpu,
     },
     { id: 'vision', label: t.nav.vision, icon: Layers },
   ];

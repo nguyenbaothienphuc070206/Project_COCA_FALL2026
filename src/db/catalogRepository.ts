@@ -134,23 +134,47 @@ function mapVerifiedBookToInsert(book: VerifiedBook) {
   };
 }
 
-let seedCompleted = false;
+let lastSeededCount = 0;
 
 /**
- * Đảm bảo bảng `verified_books` trong PostgreSQL đã có đủ 40 cuốn sách đã kiểm chứng (idempotent upsert).
+ * Đảm bảo bảng `verified_books` trong PostgreSQL đã có đủ toàn bộ 100+ cuốn sách đã kiểm chứng (idempotent upsert).
  */
 export async function ensureVerifiedBooksSeeded(): Promise<void> {
-  if (seedCompleted || !isSqlConfigured()) return;
+  if (lastSeededCount >= MOCK_VERIFIED_BOOKS.length || !isSqlConfigured()) {
+    return;
+  }
   try {
     const values = MOCK_VERIFIED_BOOKS.map(mapVerifiedBookToInsert);
     await db
       .insert(verifiedBooks)
       .values(values)
       .onConflictDoNothing({ target: verifiedBooks.id });
-    seedCompleted = true;
+    lastSeededCount = MOCK_VERIFIED_BOOKS.length;
   } catch (error) {
     console.error('Database seed failed:', error);
     throw new Error('Failed to seed verified books catalog.', { cause: error });
+  }
+}
+
+/**
+ * Lưu thêm các cuốn sách mới đã xác thực (từ Live Catalog Auto-Discovery) vào bảng `verified_books`.
+ */
+export async function upsertVerifiedBooksInDb(
+  books: readonly VerifiedBook[],
+): Promise<number> {
+  if (books.length === 0 || !isSqlConfigured()) return 0;
+  try {
+    const values = books.map(mapVerifiedBookToInsert);
+    await db
+      .insert(verifiedBooks)
+      .values(values)
+      .onConflictDoNothing({ target: verifiedBooks.id });
+    return books.length;
+  } catch (error) {
+    console.error('Database upsertVerifiedBooks failed:', error);
+    throw new Error('Failed to persist newly discovered books.', {
+      cause: error,
+    });
   }
 }
 

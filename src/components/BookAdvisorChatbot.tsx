@@ -17,6 +17,8 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
+  ThumbsDown,
+  ThumbsUp,
   X,
 } from 'lucide-react';
 import { useTranslation } from '@/src/i18n/useTranslation';
@@ -27,6 +29,7 @@ interface ChatTurn {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  queryContext?: string;
   suggestedBooks?: SuggestedBookLinkCard[];
   followUpPrompts?: string[];
   isError?: boolean;
@@ -73,6 +76,8 @@ export function BookAdvisorChatbot({
   const { locale } = useTranslation();
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const [activeModelVersion, setActiveModelVersion] = useState<string>('v1.0-baseline');
+  const [feedbackGiven, setFeedbackGiven] = useState<Record<string, 'helpful' | 'unhelpful'>>({});
   const [sessionKey] = useState(
     () => `sp_${Math.random().toString(36).slice(2, 10)}_${Date.now()}`,
   );
@@ -166,12 +171,17 @@ export function BookAdvisorChatbot({
         return;
       }
 
+      if (typeof data.activeModelVersion === 'string') {
+        setActiveModelVersion(data.activeModelVersion);
+      }
+
       setMessages((prev) => [
         ...prev,
         {
           id: `a_${Date.now()}`,
           role: 'assistant',
           content: data.reply,
+          queryContext: trimmed,
           suggestedBooks: Array.isArray(data.suggestedBooks)
             ? data.suggestedBooks
             : [],
@@ -208,6 +218,28 @@ export function BookAdvisorChatbot({
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, queuedPrompt]);
+
+  const sendBookFeedback = async (
+    bookId: string,
+    signalType: 'helpful' | 'unhelpful',
+    queryText: string,
+  ) => {
+    setFeedbackGiven((prev) => ({ ...prev, [bookId]: signalType }));
+    try {
+      await fetch('/api/ai-studio/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sessionKey,
+          bookId,
+          queryText,
+          signalType,
+        }),
+      });
+    } catch {
+      // Non-blocking feedback signal
+    }
+  };
 
   return (
     <>
@@ -260,8 +292,8 @@ export function BookAdvisorChatbot({
                   <ShieldCheck className="w-3 h-3 text-[#4ADE80] shrink-0" aria-hidden="true" />
                   <span>
                     {locale === 'vi'
-                      ? `Gợi ý có link trực tiếp · ${catalogBooks.length} sách đã kiểm chứng`
-                      : `Direct verified links · ${catalogBooks.length} catalog books`}
+                      ? `${catalogBooks.length} sách kiểm chứng · ${activeModelVersion}`
+                      : `${catalogBooks.length} verified books · ${activeModelVersion}`}
                   </span>
                 </p>
               </div>
@@ -412,6 +444,53 @@ export function BookAdvisorChatbot({
                               <span>Google Books</span>
                               <ExternalLink className="w-3 h-3" aria-hidden="true" />
                             </a>
+
+                            <div className="ml-auto inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void sendBookFeedback(
+                                    item.id,
+                                    'helpful',
+                                    turn.queryContext ?? '',
+                                  )
+                                }
+                                aria-label={
+                                  locale === 'vi'
+                                    ? `Đánh giá gợi ý ${item.title} hữu ích`
+                                    : `Mark ${item.title} helpful`
+                                }
+                                className={`min-h-[28px] min-w-[28px] rounded-md border flex items-center justify-center transition-colors cursor-pointer ${
+                                  feedbackGiven[item.id] === 'helpful'
+                                    ? 'bg-[#146C43] border-[#146C43] text-white'
+                                    : 'border-[#E2DDD0] dark:border-[#282E3E] text-[#6E6A61] hover:text-[#146C43]'
+                                }`}
+                              >
+                                <ThumbsUp className="w-3 h-3" aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void sendBookFeedback(
+                                    item.id,
+                                    'unhelpful',
+                                    turn.queryContext ?? '',
+                                  )
+                                }
+                                aria-label={
+                                  locale === 'vi'
+                                    ? `Đánh giá gợi ý ${item.title} chưa phù hợp`
+                                    : `Mark ${item.title} unhelpful`
+                                }
+                                className={`min-h-[28px] min-w-[28px] rounded-md border flex items-center justify-center transition-colors cursor-pointer ${
+                                  feedbackGiven[item.id] === 'unhelpful'
+                                    ? 'bg-[#C8433C] border-[#C8433C] text-white'
+                                    : 'border-[#E2DDD0] dark:border-[#282E3E] text-[#6E6A61] hover:text-[#C8433C]'
+                                }`}
+                              >
+                                <ThumbsDown className="w-3 h-3" aria-hidden="true" />
+                              </button>
+                            </div>
                           </div>
                         </div>
                       );

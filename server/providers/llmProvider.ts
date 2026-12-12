@@ -75,57 +75,59 @@ export class GeminiLLMProvider implements LLMProvider {
     }
 
     const { geminiModel } = getServerEnv();
+    const modelsToTry = Array.from(new Set([geminiModel, 'gemini-3.5-flash']));
     const ai = createGenAIClient();
     let lastError: unknown = null;
 
-    for (let attempt = 0; attempt <= AI_CONFIG.maxRetries; attempt++) {
-      if (req.signal?.aborted) {
-        throw new Error('ABORTED');
-      }
-      const startedAt = Date.now();
-      try {
-        const response = await withHardTimeout(
-          ai.models.generateContent({
-            model: geminiModel,
-            contents: req.prompt,
-            config: {
-              systemInstruction: req.systemInstruction,
-              responseMimeType: 'application/json',
-              responseSchema: req.responseSchema,
-            },
-          }),
-          8000,
-          req.operationName,
-        );
-
-        const text = (response.text ?? '').trim();
-        const elapsedMs = Date.now() - startedAt;
-        globalGeminiBudgetCircuitBreaker.recordSuccess();
-        console.info(
-          `[INFO][GeminiLLMProvider] fn=${req.operationName} model=${geminiModel} inputLen=${req.prompt.length} timeMs=${elapsedMs} status=success attempt=${attempt + 1}`,
-        );
-        return text;
-      } catch (err) {
-        lastError = err;
-        const elapsedMs = Date.now() - startedAt;
-        const rawErrMsg = err instanceof Error ? err.message : String(err);
-        const safeErrMsg = redactSecretsInLog(rawErrMsg).slice(0, 120);
-        console.info(
-          `[INFO][GeminiLLMProvider] fn=${req.operationName} model=${geminiModel} inputLen=${req.prompt.length} timeMs=${elapsedMs} status=error attempt=${attempt + 1}`,
-        );
-        // Nếu chạm giới hạn Quota 429 RESOURCE_EXHAUSTED, ghi nhận lỗi vào cầu dao và chuyển ngay sang phương án dự phòng
-        if (
-          safeErrMsg.includes('429') ||
-          safeErrMsg.includes('RESOURCE_EXHAUSTED')
-        ) {
-          globalGeminiBudgetCircuitBreaker.recordFailure();
-          break;
+    for (const activeModel of modelsToTry) {
+      for (let attempt = 0; attempt <= AI_CONFIG.maxRetries; attempt++) {
+        if (req.signal?.aborted) {
+          throw new Error('ABORTED');
         }
-        if (attempt < AI_CONFIG.maxRetries) {
-          const backoffMs = 450 * Math.pow(2, attempt);
-          await new Promise((r) => setTimeout(r, backoffMs));
-        } else {
-          globalGeminiBudgetCircuitBreaker.recordFailure();
+        const startedAt = Date.now();
+        try {
+          const response = await withHardTimeout(
+            ai.models.generateContent({
+              model: activeModel,
+              contents: req.prompt,
+              config: {
+                systemInstruction: req.systemInstruction,
+                responseMimeType: 'application/json',
+                responseSchema: req.responseSchema,
+              },
+            }),
+            8000,
+            req.operationName,
+          );
+
+          const text = (response.text ?? '').trim();
+          const elapsedMs = Date.now() - startedAt;
+          globalGeminiBudgetCircuitBreaker.recordSuccess();
+          console.info(
+            `[INFO][GeminiLLMProvider] fn=${req.operationName} model=${activeModel} inputLen=${req.prompt.length} timeMs=${elapsedMs} status=success attempt=${attempt + 1}`,
+          );
+          return text;
+        } catch (err) {
+          lastError = err;
+          const elapsedMs = Date.now() - startedAt;
+          const rawErrMsg = err instanceof Error ? err.message : String(err);
+          const safeErrMsg = redactSecretsInLog(rawErrMsg).slice(0, 120);
+          console.info(
+            `[INFO][GeminiLLMProvider] fn=${req.operationName} model=${activeModel} inputLen=${req.prompt.length} timeMs=${elapsedMs} status=error attempt=${attempt + 1}`,
+          );
+          if (
+            safeErrMsg.includes('429') ||
+            safeErrMsg.includes('RESOURCE_EXHAUSTED')
+          ) {
+            globalGeminiBudgetCircuitBreaker.recordFailure();
+            break;
+          }
+          if (attempt < AI_CONFIG.maxRetries) {
+            const backoffMs = 450 * Math.pow(2, attempt);
+            await new Promise((r) => setTimeout(r, backoffMs));
+          } else {
+            globalGeminiBudgetCircuitBreaker.recordFailure();
+          }
         }
       }
     }

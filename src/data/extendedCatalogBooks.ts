@@ -97,6 +97,22 @@ export const BOOK_GENRES: readonly BookGenreMeta[] = [
     descriptionVi: 'Tư duy toán học đời sống, hệ thống hình thức và nghệ thuật viết phi hư cấu mạch lạc.',
     descriptionEn: 'Mathematical reasoning, formal systems, and clear nonfiction writing craft.',
   },
+  {
+    id: 'cybersecurity-cloud',
+    labelVi: 'An ninh Mạng, DevOps & Đám mây',
+    labelEn: 'Cybersecurity, DevOps & Cloud',
+    accentHex: '#0F172A',
+    descriptionVi: 'An toàn thông tin, mật mã học, Kubernetes, SRE và vận hành hạ tầng đám mây tin cậy.',
+    descriptionEn: 'Security engineering, applied cryptography, Kubernetes, SRE, and resilient cloud operations.',
+  },
+  {
+    id: 'leadership-strategy',
+    labelVi: 'Chiến lược, Lãnh đạo & Quản trị',
+    labelEn: 'Strategy, Leadership & Management',
+    accentHex: '#B91C1C',
+    descriptionVi: 'Chiến lược cạnh tranh, quản trị kỹ thuật, đo lường hiệu suất và xây dựng tổ chức bền vững.',
+    descriptionEn: 'Competitive strategy, engineering management, execution frameworks, and enduring organizations.',
+  },
 ] as const;
 
 export function getGenreMeta(categoryId: string): BookGenreMeta {
